@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>WanderWise — Travel Itinerary Planner</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script src="https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/htm@3.1.1/dist/htm.umd.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/lucide@0.263.1/dist/umd/lucide.min.js"></script>
+<script>tailwind.config={theme:{extend:{colors:{navy:'#142B45',sky:'#4A90E2',sun:'#FF9F43',mist:'#F5F7FA'},fontFamily:{sans:['Poppins','system-ui','sans-serif']}}}}</script>
+<style>
+html{scroll-behavior:smooth;scroll-padding-top:76px}
+body{font-family:Poppins,system-ui,sans-serif;color:#142B45;background:#fff}
+.reveal{opacity:0;transform:translateY(24px);transition:all .7s ease}.reveal.in{opacity:1;transform:none}
+.card{background:#fff;border-radius:1.25rem;box-shadow:0 6px 24px rgba(20,43,69,.09);transition:.25s}
+.hov:hover{transform:translateY(-5px);box-shadow:0 14px 34px rgba(20,43,69,.18)}
+.btn{display:inline-flex;align-items:center;gap:.5rem;justify-content:center;border-radius:999px;padding:.7rem 1.4rem;font-weight:600;transition:.2s;cursor:pointer}
+.btn:focus-visible,.inp:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid #FF9F43;outline-offset:2px}
+.btn-o{background:#FF9F43;color:#142B45}.btn-o:hover{background:#ffb067}
+.btn-n{background:#142B45;color:#fff}.btn-n:hover{background:#1f3f63}
+.btn-g{border:2px solid #fff;color:#fff}.btn-g:hover{background:rgba(255,255,255,.15)}
+.btn-l{border:2px solid #d9e2ec;color:#142B45;background:#fff}.btn-l:hover{border-color:#4A90E2}
+.inp{width:100%;border:1.5px solid #d9e2ec;border-radius:.75rem;padding:.65rem .9rem;background:#fff;color:#142B45}
+.chip{border:1.5px solid #d9e2ec;border-radius:.75rem;padding:.5rem .6rem;font-size:.8rem;font-weight:500;background:#fff;transition:.15s;text-align:center}
+.chip:hover{border-color:#4A90E2}.chip.on{background:#142B45;color:#fff;border-color:#142B45}
+@keyframes fl{50%{transform:translateY(-10px)}}.fl{animation:fl 6s ease-in-out infinite}
+@keyframes bar{from{width:0}to{width:100%}}
+@media print{body *{visibility:hidden}#print-area,#print-area *{visibility:visible}#print-area{position:absolute;left:0;top:0;width:100%}.noprint{display:none!important}}
+@media(prefers-reduced-motion:reduce){.reveal{transition:none}.fl{animation:none}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+const {useState,useEffect,useRef}=React;
+const html=htm.bind(React.createElement);
+const cx=(...a)=>a.filter(Boolean).join(' ');
+const $=n=>'$'+Math.round(n).toLocaleString('en-US');
+function Icon({n,s=22,c='',fill}){
+  const raw=(window.lucide&&lucide.icons&&lucide.icons[n])||[];const nodes=raw[0]==='svg'?raw[2]:raw;
+  return React.createElement('svg',{width:s,height:s,viewBox:'0 0 24 24',fill:fill||'none',stroke:'currentColor',strokeWidth:2,strokeLinecap:'round',strokeLinejoin:'round',className:c,'aria-hidden':true},(nodes||[]).map((x,i)=>React.createElement(x[0],{key:i,...x[1]})));
+}
+const I=p=>html`<${Icon} ...${p}/>`;
+function Reveal({children,className=''}){
+  const r=useRef();
+  useEffect(()=>{const o=new IntersectionObserver(e=>e.forEach(x=>{if(x.isIntersecting){x.target.classList.add('in');o.unobserve(x.target)}}),{threshold:.1});o.observe(r.current);return()=>o.disconnect()},[]);
+  return html`<div ref=${r} className=${'reveal '+className}>${children}</div>`;
+}
+const Head=({tag,title,sub})=>html`<${Reveal} className="text-center max-w-2xl mx-auto mb-12"><span className="text-xs font-semibold tracking-widest uppercase text-sky">${tag}</span><h2 className="text-3xl md:text-4xl font-bold mt-2">${title}</h2><p className="text-slate-600 mt-3">${sub}</p><//>`;
+const go=id=>document.getElementById(id)?.scrollIntoView({behavior:'smooth'});
+
+// ================= DATA (editable demo content) =================
+const DEST=[
+{id:'bali',name:'Bali',country:'Indonesia',icon:'Waves',g:'from-emerald-400 to-sky',best:'Apr – Oct',from:450,base:130,desc:'Terraced rice fields, sacred temples and surf-ready beaches.',
+ spots:{culture:['Uluwatu Temple & Kecak dance','Tirta Empul holy spring','Ubud Palace & Art Market'],nature:['Tegenungan Waterfall','Tegallalang Rice Terraces','Sacred Monkey Forest'],adventure:['Mount Batur sunrise hike','Nusa Penida day trip','Surf lesson at Canggu'],leisure:['Seminyak Beach sunset','Jimbaran Bay beach club','Ubud spa & yoga morning']},
+ food:['Nasi campur at a local warung','Babi guling in Ubud','Grilled seafood at Jimbaran']},
+{id:'paris',name:'Paris',country:'France',icon:'Landmark',g:'from-rose-400 to-indigo-600',best:'Apr – Jun',from:900,base:240,desc:'Iconic landmarks, world-class museums and café culture.',
+ spots:{culture:['Louvre Museum','Musée d’Orsay','Sainte-Chapelle'],nature:['Seine River cruise','Luxembourg Gardens picnic','Tuileries Garden stroll'],adventure:['Eiffel Tower summit','Montmartre & Sacré-Cœur walk','Versailles day trip'],leisure:['Le Marais shopping','Champs-Élysées boutiques','Café-hopping in Saint-Germain']},
+ food:['Croissants at a boulangerie','Steak frites in a bistro','Crêpes in Montmartre']},
+{id:'switzerland',name:'Switzerland',country:'Switzerland',icon:'Mountain',g:'from-sky to-slate-700',best:'Jun – Sep',from:1200,base:260,desc:'Alpine peaks, crystal lakes and scenic train journeys.',
+ spots:{culture:['Lucerne Old Town & Chapel Bridge','Bern Old Town','Château de Chillon'],nature:['Lake Lucerne cruise','Oeschinensee lake walk','Lake Geneva promenade'],adventure:['Jungfraujoch scenic train','Glacier Express ride','Hiking above Grindelwald'],leisure:['Zermatt village stroll','Interlaken lakeside afternoon','Chocolate tasting in Montreux']},
+ food:['Cheese fondue','Rösti with local sausage','Swiss chocolate & pastries']},
+{id:'dubai',name:'Dubai',country:'UAE',icon:'Building2',g:'from-amber-400 to-orange-700',best:'Nov – Mar',from:850,base:220,desc:'Futuristic skyline, desert adventures and luxury shopping.',
+ spots:{culture:['Al Fahidi Historic District','Creek abra ride in Deira','Sheikh Zayed Grand Mosque'],nature:['Desert safari at sunset','Dubai Marina walk','Jumeirah Beach morning'],adventure:['Burj Khalifa observation deck','Dune bashing & camel ride','Palm Jumeirah boat cruise'],leisure:['Dubai Mall & fountain show','Gold & Spice Souks','Global Village evening']},
+ food:['Shawarma in Deira','Emirati machboos','Rooftop café brunch']},
+{id:'tokyo',name:'Tokyo',country:'Japan',icon:'Sun',g:'from-pink-400 to-purple-700',best:'Mar – May',from:1000,base:200,desc:'Neon nights, ancient shrines and unforgettable food.',
+ spots:{culture:['Senso-ji Temple','Meiji Shrine','Imperial Palace East Gardens'],nature:['Shinjuku Gyoen garden','Mt. Fuji day trip','Odaiba waterfront'],adventure:['Shibuya Crossing & Sky','teamLab digital art museum','Kamakura day trip'],leisure:['Harajuku & Takeshita Street','Akihabara anime district','Ginza window-shopping']},
+ food:['Sushi at Tsukiji Outer Market','Ramen in Shinjuku','Izakaya dinner in Shibuya']},
+{id:'goa',name:'Goa',country:'India',icon:'Palmtree',g:'from-teal-400 to-sun',best:'Nov – Feb',from:300,base:100,desc:'Golden beaches, Portuguese heritage and lively nightlife.',
+ spots:{culture:['Basilica of Bom Jesus','Fort Aguada','Fontainhas Latin Quarter'],nature:['Dudhsagar Falls','Palolem Beach','Butterfly Beach boat trip'],adventure:['Water sports at Baga','Spice plantation tour','Sunset cruise on the Mandovi'],leisure:['Anjuna Flea Market','Café lunch in Assagao','Candolim beach shacks']},
+ food:['Goan fish curry rice','Pork vindaloo','Bebinca dessert']}];
+const TIERS=[
+{id:'budget',label:'Budget',range:'Under $500',mult:.55,stay:'hostel or guesthouse',eat:'street food & local eateries',act:'Self-guided with public transport'},
+{id:'standard',label:'Standard',range:'$500–$1,000',mult:1,stay:'3-star hotel',eat:'casual restaurants',act:'Guided half-day tour'},
+{id:'premium',label:'Premium',range:'$1,000–$2,000',mult:1.7,stay:'boutique hotel',eat:'top-rated restaurants',act:'Private guide for the day'},
+{id:'luxury',label:'Luxury',range:'$2,000+',mult:3,stay:'5-star resort',eat:'fine dining',act:'Private chauffeur & VIP access'}];
+const DUR=[['2–3 Days',3,2,3],['4–5 Days',5,4,5],['6–7 Days',7,6,7],['8–10 Days',9,8,10],['10+ Days',12,11,99]];
+const CAT=[['culture','Culture & Heritage'],['nature','Nature & Scenery'],['adventure','Adventure Day'],['leisure','Leisure & Local Life']];
+const SAMPLES=[
+ {d:'bali',title:'Bali Adventure',days:5,t:'standard',total:800,seed:3,desc:'Beaches, temples, waterfalls, local food and cultural experiences.'},
+ {d:'paris',title:'Paris City Escape',days:4,t:'premium',total:1200,seed:7,desc:'Eiffel Tower, the Louvre, a Seine cruise, shopping and French cuisine.'},
+ {d:'switzerland',title:'Switzerland Mountain Experience',days:7,t:'premium',total:1800,seed:5,desc:'Mountain sightseeing, scenic trains, lake visits, hiking and village life.'}];
+const PLANS=[
+ {n:'Free Explorer',p:'Free',per:'',cta:'Get Started',f:['Basic destination discovery','Access to sample itineraries','Basic trip planning','Limited itinerary generation']},
+ {n:'WanderWise Plus',p:'$9',per:'/month',cta:'Choose Plus',pop:1,f:['Unlimited itinerary generation','Personalized trip planning','Advanced budget planning','Day-by-day customization','Priority access to new features']},
+ {n:'WanderWise Premium',p:'$19',per:'/month',cta:'Get Premium',f:['All Plus features','Advanced travel recommendations','Multiple trip planning','Premium itinerary customization','Exclusive destination suggestions']}];
+
+// ================= GENERATOR LOGIC (separate from UI) =================
+function rng(seed){let a=seed>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function shuffle(arr,r){const a=[...arr];for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function generate({dest,days,tier,seed,total}){
+  const r=rng(seed*997+dest.name.length*31+days*7+tier.mult*100);
+  const order=shuffle(CAT,r);const pools={};CAT.forEach(([k])=>pools[k]=shuffle(dest.spots[k],r));
+  const foods=shuffle(dest.food,r);const used=new Set();const list=[];
+  for(let i=0;i<days;i++){
+    const food=foods[i%foods.length]+' ('+tier.eat+')';let title,items;
+    if(i===0){const sp=pools.leisure[0];used.add(sp);title='Arrival in '+dest.name;items=['Airport arrival & '+tier.stay+' check-in','Easy first outing: '+sp,'Welcome dinner — '+foods[0]]}
+    else if(i===days-1){const sp=pools.culture[i%3];used.add(sp);title='Last Memories & Departure';items=['Final visit: '+sp,'Souvenir shopping & packing','Airport transfer']}
+    else{const [k,t]=order[(i-1)%4];const p=shuffle(pools[k],r);p.slice(0,2).forEach(x=>used.add(x));title=t;items=[p[0],p[1],tier.act]}
+    list.push({n:i+1,title,items,food,cost:dest.base*tier.mult*(i===0||i===days-1?.8:1)*(.92+r()*.16)});
+  }
+  if(total){const s=list.reduce((a,d)=>a+d.cost,0);list.forEach(d=>d.cost=d.cost*total/s)}
+  const sum=list.reduce((a,d)=>a+d.cost,0);
+  return{dest,tier,days,list,total:sum,attractions:[...used],dining:foods,acts:list.reduce((a,d)=>a+d.items.length,0)};
+}
+
+// ================= COMPONENTS =================
+function Navbar(){
+  const [open,setOpen]=useState(false);const [sc,setSc]=useState(false);
+  useEffect(()=>{const f=()=>setSc(scrollY>10);f();addEventListener('scroll',f);return()=>removeEventListener('scroll',f)},[]);
+  const L=[['Home','home'],['Destinations','destinations'],['Itineraries','itineraries'],['Features','features'],['How It Works','how'],['Pricing','pricing']];
+  return html`<header className=${cx('fixed top-0 inset-x-0 z-40 transition noprint',sc||open?'bg-navy shadow-lg':'bg-transparent')} style=${{paddingTop:'env(safe-area-inset-top,0px)'}}>
+   <nav className="max-w-7xl mx-auto px-5 h-[68px] flex items-center justify-between text-white" aria-label="Main">
+    <a href="#home" className="flex items-center gap-2 font-bold text-xl"><span className="w-9 h-9 rounded-xl bg-sun text-navy grid place-items-center">${I({n:'Compass',s:20})}</span>WanderWise</a>
+    <ul className="hidden lg:flex gap-7 text-sm font-medium">${L.map(([t,id])=>html`<li key=${id}><a href=${'#'+id} className="hover:text-sun">${t}</a></li>`)}</ul>
+    <button className="btn btn-o hidden lg:inline-flex !py-2" onClick=${()=>go('home')}>Plan My Trip</button>
+    <button className="lg:hidden p-2" aria-label="Toggle menu" aria-expanded=${open} onClick=${()=>setOpen(!open)}>${I({n:open?'X':'Menu',s:26})}</button>
+   </nav>
+   ${open&&html`<div className="lg:hidden px-5 pb-5 grid text-white">${L.map(([t,id])=>html`<a key=${id} href=${'#'+id} onClick=${()=>setOpen(false)} className="py-3 border-b border-white/10">${t}</a>`)}<a href="#home" onClick=${()=>setOpen(false)} className="btn btn-o mt-4">Plan My Trip</a></div>`}
+  </header>`;
+}
+
+function Planner({st,set,onGenerate}){
+  const d=DEST.find(x=>x.id===st.dest);const t=TIERS.find(x=>x.id===st.tier);
+  return html`<div className="card p-6 w-full max-w-md ml-auto text-navy" id="widget">
+   <h3 className="font-bold text-lg flex items-center gap-2">${I({n:'Sparkles',s:20,c:'text-sun'})} Trip Planner</h3>
+   <label htmlFor="dest" className="text-sm font-medium mt-4 block">1. Destination</label>
+   <select id="dest" className="inp mt-1" value=${st.dest} onChange=${e=>set({dest:e.target.value})}><option value="">Choose Your Destination</option>${DEST.map(x=>html`<option key=${x.id} value=${x.id}>${x.name}, ${x.country}</option>`)}</select>
+   ${d&&html`<p className="text-xs text-slate-500 mt-1 flex gap-1">${I({n:'MapPin',s:14,c:'text-sky shrink-0'})}${d.desc}</p>`}
+   <div className="text-sm font-medium mt-4">2. Duration <span className="text-slate-500 font-normal">— ${st.days?st.days+' day'+(st.days>1?'s':''):'not selected'}</span></div>
+   <div className="grid grid-cols-5 gap-1.5 mt-1" role="group" aria-label="Trip duration">${DUR.map(([l,v,a,b])=>html`<button key=${l} type="button" aria-pressed=${st.days>=a&&st.days<=b} className=${cx('chip !px-1',st.days>=a&&st.days<=b&&'on')} onClick=${()=>set({days:v})}>${l.replace(' Days','')}<span className="block text-[10px] opacity-70">days</span></button>`)}</div>
+   <label htmlFor="cd" className="text-xs text-slate-500 mt-2 block">…or enter custom days (1–30)</label>
+   <input id="cd" type="number" min="1" max="30" className="inp !py-1.5 mt-1" value=${st.days||''} onChange=${e=>{const v=Math.min(30,Math.max(0,parseInt(e.target.value)||0));set({days:v})}} placeholder="e.g. 6"/>
+   <div className="text-sm font-medium mt-4">3. Budget <span className="text-slate-500 font-normal">— ${t?t.label+' ('+t.range+')':'not selected'}</span></div>
+   <div className="grid grid-cols-2 gap-2 mt-1" role="group" aria-label="Budget">${TIERS.map(x=>html`<button key=${x.id} type="button" aria-pressed=${st.tier===x.id} className=${cx('chip',st.tier===x.id&&'on')} onClick=${()=>set({tier:x.id})}><b>${x.label}</b><span className="block text-[11px] opacity-75">${x.range}</span></button>`)}</div>
+   ${st.err&&html`<p role="alert" className="text-sm text-red-600 mt-3 flex gap-1.5">${I({n:'X',s:16,c:'mt-0.5 shrink-0'})}${st.err}</p>`}
+   <button className="btn btn-o w-full mt-5" onClick=${onGenerate}>Generate My Itinerary ${I({n:'ArrowRight',s:18})}</button></div>`;
+}
+
+function Hero({st,set,onGenerate}){
+  return html`<section id="home" className="relative overflow-hidden bg-gradient-to-br from-navy via-[#1b3a5f] to-sky pt-28 pb-20 text-white">
+   <svg className="absolute inset-x-0 bottom-0 w-full opacity-30 pointer-events-none" viewBox="0 0 1200 220" preserveAspectRatio="none" aria-hidden="true"><path d="M0 220V140l140-70 120 80 160-110 180 130 150-90 190 120 140-80 120 60v110z" fill="#0b1d31"/></svg>
+   <div className="absolute top-24 right-[12%] w-40 h-40 rounded-full bg-sun/80 blur-2xl fl"></div>
+   <div className="max-w-7xl mx-auto px-5 grid lg:grid-cols-2 gap-12 items-center relative">
+    <${Reveal}><span className="inline-flex items-center gap-2 bg-white/10 rounded-full px-3 py-1 text-sm">${I({n:'Globe',s:16,c:'text-sun'})} 6 dream destinations · instant itineraries</span>
+     <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold leading-tight mt-5">Plan Your Perfect Journey, <span className="text-sun">Your Way.</span></h1>
+     <p className="text-white/80 text-lg mt-5 max-w-xl">Discover amazing destinations, explore personalized travel plans, and create unforgettable experiences with WanderWise.</p>
+     <div className="flex flex-wrap gap-3 mt-8"><button className="btn btn-o" onClick=${()=>go('widget')}>Plan My Trip</button><button className="btn btn-g" onClick=${()=>go('destinations')}>Explore Destinations</button></div><//>
+    <${Reveal}><${Planner} st=${st} set=${set} onGenerate=${onGenerate}/><//>
+   </div></section>`;
+}
+
+function Days({it}){
+  return html`<ol className="grid gap-4 mt-6">${it.list.map(d=>{const c=d.cost;return html`<li key=${d.n} className="flex gap-4">
+    <div className="flex flex-col items-center"><span className="w-10 h-10 rounded-full bg-navy text-white grid place-items-center font-bold text-sm shrink-0">${d.n}</span><span className="flex-1 w-0.5 bg-sky/30 mt-1"></span></div>
+    <div className="card !shadow-md p-5 flex-1 mb-1"><div className="flex flex-wrap justify-between gap-2"><h4 className="font-semibold">Day ${d.n}: ${d.title}</h4><span className="text-sm font-semibold text-sun bg-sun/10 rounded-full px-3">${$(c)} / day</span></div>
+     <ul className="mt-3 grid gap-1.5 text-sm text-slate-700">${d.items.map(x=>html`<li key=${x} className="flex gap-2">${I({n:'Check',s:16,c:'text-sky mt-0.5 shrink-0'})}${x}</li>`)}</ul>
+     <p className="text-sm mt-3 flex gap-2 text-slate-700">${I({n:'Utensils',s:16,c:'text-sun mt-0.5 shrink-0'})}<span><b>Dining:</b> ${d.food}</span></p>
+     <p className="text-xs text-slate-500 mt-3">Stay ${$(c*.4)} · Food ${$(c*.25)} · Activities ${$(c*.2)} · Transport ${$(c*.15)}</p></div></li>`})}</ol>`;
+}
+function ItineraryView({it,title,actions}){
+  const box=(a,b)=>html`<div className="bg-mist rounded-xl p-3" key=${a}><div className="text-xs text-slate-500">${a}</div><div className="font-semibold text-sm">${b}</div></div>`;
+  return html`<div id="print-area"><div className="flex flex-wrap justify-between items-center gap-3"><h3 className="text-2xl font-bold">${title||('Your '+it.dest.name+' Itinerary')}</h3><div className="flex gap-2 noprint">${actions}</div></div>
+   <div className="grid grid-cols-2 md:grid-cols-5 gap-3 mt-5">${[box('Destination',it.dest.name),box('Country',it.dest.country),box('Duration',it.days+' Days'),box('Budget',it.tier.label),box('Estimated total',$(it.total))]}</div>
+   <div className="grid md:grid-cols-2 gap-4 mt-5"><div className="bg-mist rounded-xl p-4"><div className="font-semibold text-sm flex gap-2 mb-2">${I({n:'Camera',s:16,c:'text-sky'})} Recommended attractions</div><p className="text-sm text-slate-700">${it.attractions.join(' · ')}</p></div>
+    <div className="bg-mist rounded-xl p-4"><div className="font-semibold text-sm flex gap-2 mb-2">${I({n:'Utensils',s:16,c:'text-sun'})} Food & dining picks</div><p className="text-sm text-slate-700">${it.dining.join(' · ')}</p></div></div>
+   <${Days} it=${it}/><p className="text-xs text-slate-500 mt-4">Sample estimates for demo purposes only — not a real booking or quote.</p></div>`;
+}
+
+function Results({st,it,loading,prog,regen,reset}){
+  return html`<section id="planner" className="py-20 bg-mist"><div className="max-w-4xl mx-auto px-5">
+   ${loading?html`<div className="card p-10 text-center" role="status">${I({n:'Loader2',s:40,c:'animate-spin text-sky mx-auto'})}<h3 className="font-semibold text-xl mt-4">${prog}</h3><div className="h-2 bg-mist rounded-full mt-5 overflow-hidden"><div className="h-full bg-sun" style=${{animation:'bar 1.8s linear forwards'}}></div></div></div>`
+   :it?html`<div className="card p-6 md:p-8"><${ItineraryView} it=${it} actions=${[
+      html`<button key="r" className="btn btn-l !py-2" onClick=${regen}>${I({n:'RefreshCw',s:16})} Regenerate</button>`,
+      html`<button key="p" className="btn btn-n !py-2" onClick=${()=>window.print()}>${I({n:'Printer',s:16})} Print</button>`,
+      html`<button key="s" className="btn btn-l !py-2" onClick=${reset}>${I({n:'RotateCcw',s:16})} Start Over</button>`]}/></div>`
+   :html`<div className="card p-10 text-center"><div className="w-16 h-16 rounded-full bg-sky/10 text-sky grid place-items-center mx-auto">${I({n:'Map',s:32})}</div><h3 className="font-semibold text-xl mt-4">Your itinerary will appear here</h3><p className="text-slate-600 mt-2">Choose a destination, duration and budget in the planner above, then click “Generate My Itinerary”.</p><button className="btn btn-n mt-5" onClick=${()=>go('home')}>Go to Planner</button></div>`}
+  </div></section>`;
+}
+
+function Destinations({pick}){
+  return html`<section id="destinations" className="py-24 max-w-7xl mx-auto px-5"><${Head} tag="Destinations" title="Recommended Travel Destinations" sub="Pick a place you love — we’ll load it straight into your planner."/>
+   <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">${DEST.map(d=>html`<${Reveal} key=${d.id}><article className="card hov overflow-hidden h-full flex flex-col">
+    <div className=${'h-44 bg-gradient-to-br grid place-items-center text-white/90 relative '+d.g}>${I({n:d.icon,s:72})}<span className="absolute bottom-3 left-4 text-sm bg-black/25 rounded-full px-3 py-1">${d.country}</span></div>
+    <div className="p-5 flex-1 flex flex-col"><h3 className="font-bold text-xl">${d.name}, ${d.country}</h3><p className="text-slate-600 text-sm mt-1 flex-1">${d.desc}</p>
+     <div className="flex justify-between text-sm mt-4"><span className="flex gap-1.5 items-center">${I({n:'Calendar',s:15,c:'text-sky'})} ${d.best}</span><span className="font-semibold">From ${$(d.from)}</span></div>
+     <button className="btn btn-n mt-4 !py-2" onClick=${()=>pick(d.id)}>Explore Destination</button></div></article><//>`)}</div>
+   <div className="text-center mt-10"><button className="btn btn-l" onClick=${()=>go('home')}>View All Destinations ${I({n:'ArrowRight',s:16})}</button></div></section>`;
+}
+
+function Samples({open,use}){
+  return html`<section id="itineraries" className="py-24 bg-mist"><div className="max-w-7xl mx-auto px-5"><${Head} tag="Itineraries" title="Sample Travel Itineraries" sub="See what a WanderWise day-by-day plan looks like."/>
+   <div className="grid md:grid-cols-3 gap-6">${SAMPLES.map(s=>{const d=DEST.find(x=>x.id===s.d);const it=generate({dest:d,days:s.days,tier:TIERS.find(t=>t.id===s.t),seed:s.seed,total:s.total});
+    return html`<${Reveal} key=${s.title}><article className="card hov overflow-hidden h-full flex flex-col"><div className=${'h-40 bg-gradient-to-br grid place-items-center text-white/90 '+d.g}>${I({n:d.icon,s:60})}</div>
+     <div className="p-5 flex-1 flex flex-col"><h3 className="font-bold text-lg">${s.title}</h3><p className="text-sm text-slate-600 mt-1 flex-1">${s.desc}</p>
+      <div className="grid grid-cols-3 gap-2 text-center text-xs mt-4">${[['Duration',s.days+' Days'],['Budget',$(s.total)],['Activities',it.acts]].map(([a,b])=>html`<div key=${a} className="bg-mist rounded-lg py-2"><div className="text-slate-500">${a}</div><b className="text-sm">${b}</b></div>`)}</div>
+      <button className="btn btn-o mt-4 !py-2" onClick=${()=>open({it,title:s.title,s})}>View Itinerary</button></div></article><//>`})}</div></div></section>`;
+}
+function Modal({m,close,use}){
+  useEffect(()=>{if(!m)return;const f=e=>e.key==='Escape'&&close();addEventListener('keydown',f);document.body.style.overflow='hidden';return()=>{removeEventListener('keydown',f);document.body.style.overflow=''}},[m]);
+  if(!m)return null;
+  return html`<div className="fixed inset-0 z-50 bg-navy/70 overflow-y-auto p-4 noprint" onClick=${close} role="dialog" aria-modal="true" aria-label=${m.title}><div className="card max-w-3xl mx-auto my-6 p-6 md:p-8" onClick=${e=>e.stopPropagation()}>
+   <${ItineraryView} it=${m.it} title=${m.title} actions=${[html`<button key="u" className="btn btn-o !py-2" onClick=${()=>use(m.s)}>Plan this trip</button>`,html`<button key="c" className="btn btn-l !py-2" aria-label="Close" onClick=${close}>${I({n:'X',s:16})}</button>`]}/></div></div>`;
+}
+
+function Features(){
+  const F=[['SlidersHorizontal','Personalized Trip Planning','Create travel plans based on individual preferences.'],['Wallet','Smart Budget Management','Plan trips according to different budget ranges.'],['Compass','Destination Discovery','Discover popular and hidden travel destinations.'],['Route','Day-by-Day Itinerary','Organize activities and sightseeing for every travel day.'],['Timer','Time-Saving Planning','Generate sample itineraries quickly.'],['Plane','Flexible Travel Options','Customize destinations, trip duration, and travel activities.']];
+  return html`<section id="features" className="py-24 max-w-7xl mx-auto px-5"><${Head} tag="Features" title="Everything You Need to Plan Smarter" sub="Built to make trip planning simple, fast and enjoyable."/>
+   <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">${F.map(([ic,t,d])=>html`<${Reveal} key=${t}><div className="card hov p-7 h-full"><div className="w-14 h-14 rounded-2xl bg-navy text-sun grid place-items-center">${I({n:ic,s:28})}</div><h3 className="font-semibold text-lg mt-4">${t}</h3><p className="text-slate-600 text-sm mt-2">${d}</p></div><//>`)}</div></section>`;
+}
+function How(){
+  const S=[['MapPin','Choose Your Destination','Select your preferred travel destination.'],['Calendar','Select Trip Duration','Choose how many days you want to travel.'],['Wallet','Set Your Budget','Select your estimated travel budget.'],['Sparkles','Generate Your Itinerary','Get a sample day-by-day plan based on your selections.'],['SlidersHorizontal','Explore and Customize','Review the itinerary and customize your activities.']];
+  return html`<section id="how" className="py-24 bg-navy text-white"><div className="max-w-7xl mx-auto px-5"><${Reveal} className="text-center max-w-2xl mx-auto mb-14"><span className="text-xs font-semibold tracking-widest uppercase text-sun">How It Works</span><h2 className="text-3xl md:text-4xl font-bold mt-2">Five Simple Steps to Your Trip</h2><//>
+   <div className="relative grid md:grid-cols-5 gap-8"><div className="hidden md:block absolute top-8 left-[10%] right-[10%] border-t-2 border-dashed border-white/30"></div>
+   ${S.map(([ic,t,d],i)=>html`<${Reveal} key=${t} className="relative text-center"><div className="w-16 h-16 rounded-full bg-sun text-navy grid place-items-center mx-auto relative z-10">${I({n:ic,s:28})}<span className="absolute -top-1 -right-1 w-6 h-6 rounded-full bg-white text-navy text-xs font-bold grid place-items-center">${i+1}</span></div><h3 className="font-semibold mt-4">${t}</h3><p className="text-white/70 text-sm mt-1">${d}</p><//>`)}</div>
+   <div className="text-center mt-12"><button className="btn btn-o" onClick=${()=>go('home')}>Start Planning Now</button></div></div></section>`;
+}
+function Pricing({toast}){
+  return html`<section id="pricing" className="py-24 max-w-7xl mx-auto px-5"><${Head} tag="Pricing" title="Travel Planner Subscription Tiers" sub="Demo pricing — edit the PLANS array to change it."/>
+   <div className="grid md:grid-cols-3 gap-6 items-stretch">${PLANS.map(p=>html`<${Reveal} key=${p.n} className="h-full"><div className=${cx('card p-7 h-full flex flex-col relative',p.pop&&'!bg-navy text-white md:scale-105 ring-4 ring-sun/60')}>
+    ${p.pop&&html`<span className="absolute -top-3 left-1/2 -translate-x-1/2 bg-sun text-navy text-xs font-bold rounded-full px-4 py-1">MOST POPULAR</span>`}
+    <h3 className="font-semibold text-lg">${p.n}</h3><div className="mt-3"><span className="text-4xl font-bold">${p.p}</span><span className="opacity-70">${p.per}</span></div>
+    <ul className="mt-5 grid gap-2.5 text-sm flex-1">${p.f.map(x=>html`<li key=${x} className="flex gap-2">${I({n:'Check',s:16,c:'text-sun mt-0.5 shrink-0'})}${x}</li>`)}</ul>
+    <button className=${cx('btn mt-6',p.pop?'btn-o':'btn-n')} onClick=${()=>toast('Demo only: “'+p.n+'” checkout is not connected.')}>${p.cta}</button></div><//>`)}</div></section>`;
+}
+function Footer(){
+  return html`<footer className="bg-[#0b1d31] text-white/70 py-10 noprint" style=${{paddingBottom:'calc(2.5rem + env(safe-area-inset-bottom,0px))'}}><div className="max-w-7xl mx-auto px-5 flex flex-col md:flex-row gap-5 justify-between items-center text-sm">
+   <div className="font-bold text-white flex gap-2 items-center">${I({n:'Compass',s:20,c:'text-sun'})} WanderWise</div>
+   <div className="flex flex-wrap justify-center gap-5">${['home','destinations','itineraries','features','how','pricing'].map(i=>html`<a key=${i} href=${'#'+i} className="capitalize hover:text-sun">${i==='how'?'How it works':i}</a>`)}</div>
+   <div>© 2026 WanderWise. Demo website — sample data only.</div></div></footer>`;
+}
+
+function App(){
+  const [st,setSt]=useState({dest:'',days:0,tier:'',err:''});
+  const set=p=>setSt(s=>({...s,...p,err:''}));
+  const [it,setIt]=useState(null);const [loading,setLoading]=useState(false);const [seed,setSeed]=useState(1);
+  const [prog,setProg]=useState('');const [modal,setModal]=useState(null);const [msg,setMsg]=useState('');
+  const toast=m=>{setMsg(m);setTimeout(()=>setMsg(''),3200)};
+  const run=(sd)=>{
+    const miss=[];if(!st.dest)miss.push('a destination');if(!st.days)miss.push('trip duration');if(!st.tier)miss.push('a budget');
+    if(miss.length){setSt(s=>({...s,err:'Please select '+miss.join(', ').replace(/, ([^,]*)$/,' and $1')+' to generate your itinerary.'}));return}
+    setLoading(true);setIt(null);setTimeout(()=>go('planner'),50);
+    const steps=['Exploring '+DEST.find(d=>d.id===st.dest).name+'…','Balancing your budget…','Building your day-by-day plan…'];
+    let k=0;setProg(steps[0]);const iv=setInterval(()=>{k++;if(k<3)setProg(steps[k])},600);
+    setTimeout(()=>{clearInterval(iv);setIt(generate({dest:DEST.find(d=>d.id===st.dest),days:st.days,tier:TIERS.find(t=>t.id===st.tier),seed:sd}));setLoading(false)},1800);
+  };
+  const onGenerate=()=>{setSeed(1);run(1)};
+  const regen=()=>{const s=seed+1;setSeed(s);run(s)};
+  const reset=()=>{setSt({dest:'',days:0,tier:'',err:''});setIt(null);go('home')};
+  const pick=id=>{set({dest:id});go('widget')};
+  const use=s=>{setModal(null);setSt({dest:s.d,days:s.days,tier:s.t,err:''});setTimeout(()=>go('widget'),80)};
+  return html`<${React.Fragment}><${Navbar}/><main>
+   <${Hero} st=${st} set=${set} onGenerate=${onGenerate}/>
+   <${Results} st=${st} it=${it} loading=${loading} prog=${prog} regen=${regen} reset=${reset}/>
+   <${Destinations} pick=${pick}/><${Samples} open=${setModal}/><${Features}/><${How}/><${Pricing} toast=${toast}/></main><${Footer}/>
+   <${Modal} m=${modal} close=${()=>setModal(null)} use=${use}/>
+   ${msg&&html`<div role="status" className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 bg-navy text-white text-sm rounded-full px-5 py-3 shadow-xl">${msg}</div>`}<//>`;
+}
+ReactDOM.createRoot(document.getElementById('root')).render(React.createElement(App));
+</script>
+</body>
+</html>
